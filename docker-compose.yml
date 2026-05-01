@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  ia-assistant:
+    build: .
+    container_name: ia-assistant
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./temp:/app/temp
+      - ./firebase.json:/app/firebase.json
+      - ./app.log:/app/app.log
+    environment:
+      - FIREBASE_CREDS=firebase.json
+      - MAX_FILE_SIZE=52428800
+      - CHUNK_SIZE=500
+      - CHUNK_OVERLAP=100
+      - TOP_K_DEFAULT=5
+      - USE_GPU=false
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Opcional: Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: ia-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - ia-assistant
+    restart: unless-stopped
